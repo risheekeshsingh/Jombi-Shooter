@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jombi Shooter</title>
+    
+    <!-- PyScript CSS & JS -->
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css" />
+    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            background-color: #1a1a1a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* HUD Styles */
+        #hud {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            pointer-events: none;
+        }
+
+        .profile-card {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            padding: 10px 20px 10px 10px;
+            border-radius: 50px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            pointer-events: auto;
+        }
+
+        .avatar-container {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 3px solid #fff;
+            overflow: hidden;
+            margin-right: 15px;
+        }
+
+        .avatar-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .stats-container {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .player-name {
+            font-size: 14px;
+            color: #9ca3af;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .score-display {
+            font-size: 24px;
+            font-weight: 800;
+            color: #facc15;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Loading Overlay */
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            color: #4ade80;
+            z-index: 20;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        #start-screen, #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+            backdrop-filter: blur(5px);
+            z-index: 10;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 3rem;
+            color: #4ade80;
+            margin-bottom: 5px;
+            text-shadow: 0 0 20px rgba(74, 222, 128, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-align: center;
+        }
+        
+        @media (min-width: 768px) {
+            h1 { font-size: 4rem; letter-spacing: 5px; }
+        }
+
+        h2 {
+            font-size: 2rem;
+            color: #f87171;
+            margin-bottom: 20px;
+        }
+
+        p {
+            font-size: 1rem;
+            color: #d1d5db;
+            margin-bottom: 20px;
+            max-width: 600px;
+            text-align: center;
+            line-height: 1.5;
+            padding: 0 20px;
+        }
+
+        .character-selection {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .char-option {
+            width: 80px;
+            height: 80px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+        }
+
+        .char-option:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-5px);
+        }
+
+        .char-option.selected {
+            border-color: #4ade80;
+            background: rgba(74, 222, 128, 0.2);
+            box-shadow: 0 0 15px rgba(74, 222, 128, 0.3);
+        }
+
+        .char-svg {
+            width: 50px;
+            height: 50px;
+            pointer-events: none;
+        }
+        
+        .char-name {
+            font-size: 10px;
+            margin-top: 4px;
+            text-transform: uppercase;
+            font-weight: bold;
+            color: #ccc;
+        }
+        
+        .char-option.selected .char-name {
+            color: #fff;
+        }
+
+        button {
+            padding: 15px 50px;
+            font-size: 1.5rem;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            text-transform: uppercase;
+            font-weight: bold;
+            pointer-events: auto;
+        }
+
+        button:hover {
+            background: #dc2626;
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .controls-hint {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+            font-size: 14px;
+            opacity: 0.6;
+            display: none;
+            color: white;
+            pointer-events: none;
+        }
+        
+        @media (hover: none) and (pointer: coarse) {
+            .controls-hint {
+                display: flex;
+                justify-content: space-between;
+                padding: 0 50px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="ui-layer">
+        <div id="loading">Initializing Python Environment...<br><small>Please wait</small></div>
+        <div id="hud" class="hidden">
+            <div class="profile-card">
+                <div class="avatar-container" id="hud-avatar"></div>
+                <div class="stats-container">
+                    <div class="player-name" id="hud-name">Survivor</div>
+                    <div class="score-display"><span id="score">0</span> PTS</div>
+                </div>
+            </div>
+        </div>
+        <div class="controls-hint">
+            <span>Left: Move</span>
+            <span>Right: Shoot</span>
+        </div>
+    </div>
+
+    <div id="start-screen" class="hidden">
+        <h1>Jombi Shooter</h1>
+        <p>  </p>
+        <div class="character-selection" id="char-selector"></div>
+        <button id="start-btn">PLAY NOW</button>
+        <p style="font-size: 0.9rem; margin-top: 20px; opacity: 0.7;">power by Growth Aura</p>
+    </div>
+
+    <div id="game-over-screen" class="hidden">
+        <h1>GAME OVER</h1>
+        <h2>Score: <span id="final-score">0</span></h2>
+        <button id="restart-btn">TRY AGAIN</button>
+    </div>
+
+    <!-- Python Code Section -->
+    <py-script>
+        import math
+        import random
+        from js import document, window, Math
+        from pyodide.ffi import create_proxy
+        import time
+
+        # --- Game Constants ---
+        PLAYER_SPEED = 240
+        ZOMBIE_BASE_SPEED = 80
+        BULLET_SPEED = 700
+        FIRERATE = 0.15
+
+        # --- Global State ---
+        canvas = document.getElementById('gameCanvas')
+        ctx = canvas.getContext('2d')
+        
+        width = window.innerWidth
+        height = window.innerHeight
+        canvas.width = width
+        canvas.height = height
+
+        game_running = False
+        score = 0
+        last_time = 0
+        spawn_timer = 0
+        
+        # Entities Lists
+        bullets = []
+        zombies = []
+        particles = []
+        floating_texts = []
+        
+        # Inputs
+        keys = {'w': False, 'a': False, 's': False, 'd': False}
+        mouse = {'x': 0, 'y': 0, 'down': False}
+        joystick = {'active': False, 'x': 0, 'y': 0, 'originX': 0, 'originY': 0, 'id': None}
+        shoot_touch = {'active': False, 'x': 0, 'y': 0, 'id': None}
+
+        # Character Data
+        CHARACTERS = [
+            {
+                'id': 'soldier', 'name': 'Soldier', 'color': '#3b82f6',
+                'svg': '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#3b82f6"/><path d="M20 50 Q50 10 80 50 L80 60 L20 60 Z" fill="#1e3a8a"/><circle cx="50" cy="65" r="25" fill="#fca5a5"/><rect x="38" y="60" width="8" height="4" fill="#1e3a8a"/><rect x="54" y="60" width="8" height="4" fill="#1e3a8a"/></svg>'
+            },
+            {
+                'id': 'ranger', 'name': 'Ranger', 'color': '#10b981',
+                'svg': '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#10b981"/><path d="M15 40 Q50 0 85 40 L85 70 Q50 80 15 70 Z" fill="#064e3b"/><circle cx="50" cy="65" r="20" fill="#fcd34d"/><rect x="35" y="62" width="30" height="6" fill="#000" opacity="0.5"/></svg>'
+            },
+            {
+                'id': 'medic', 'name': 'Medic', 'color': '#f43f5e',
+                'svg': '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#f43f5e"/><circle cx="50" cy="50" r="40" fill="#fff"/><rect x="42" y="30" width="16" height="40" fill="#ef4444"/><rect x="30" y="42" width="40" height="16" fill="#ef4444"/></svg>'
+            },
+            {
+                'id': 'cyborg', 'name': 'Cyborg', 'color': '#6b7280',
+                'svg': '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#374151"/><rect x="25" y="25" width="50" height="50" rx="10" fill="#9ca3af"/><circle cx="40" cy="45" r="5" fill="#000"/><circle cx="60" cy="45" r="6" fill="#ef4444" stroke="#fff" stroke-width="2"/><rect x="35" y="60" width="30" height="4" fill="#000"/></svg>'
+            }
+        ]
+        selected_char_index = 0
+
+        # --- Classes ---
+        class Player:
+            def __init__(self):
+                self.x = width / 2
+                self.y = height / 2
+                self.radius = 16
+                self.color = CHARACTERS[selected_char_index]['color']
+                self.angle = 0
+                self.shoot_timer = 0
+
+            def update(self, dt):
+                dx = 0
+                dy = 0
+                if keys['w']: dy -= 1
+                if keys['s']: dy += 1
+                if keys['a']: dx -= 1
+                if keys['d']: dx += 1
+
+                if joystick['active']:
+                    dx = joystick['x']
+                    dy = joystick['y']
+
+                # Normalize
+                length = math.hypot(dx, dy)
+                if length > 0.1:
+                    if length > 1:
+                        dx /= length
+                        dy /= length
+                    self.x += dx * PLAYER_SPEED * dt
+                    self.y += dy * PLAYER_SPEED * dt
+
+                # Bounds
+                self.x = max(self.radius, min(width - self.radius, self.x))
+                self.y = max(self.radius, min(height - self.radius, self.y))
+
+                # Aim
+                if shoot_touch['active']:
+                    self.angle = math.atan2(shoot_touch['y'] - self.y, shoot_touch['x'] - self.x)
+                else:
+                    self.angle = math.atan2(mouse['y'] - self.y, mouse['x'] - self.x)
+
+                # Shoot
+                if self.shoot_timer > 0:
+                    self.shoot_timer -= dt
+                
+                if (mouse['down'] or shoot_touch['active']) and self.shoot_timer <= 0:
+                    self.shoot()
+                    self.shoot_timer = FIRERATE
+
+            def shoot(self):
+                barrel_len = 30
+                bx = self.x + math.cos(self.angle) * barrel_len
+                by = self.y + math.sin(self.angle) * barrel_len
+                bullets.append(Bullet(bx, by, self.angle))
+                
+                # Recoil
+                self.x -= math.cos(self.angle) * 4
+                self.y -= math.sin(self.angle) * 4
+
+            def draw(self):
+                ctx.save()
+                ctx.translate(self.x, self.y)
+                ctx.rotate(self.angle)
+                
+                ctx.fillStyle = self.color
+                ctx.beginPath()
+                ctx.arc(0, 0, self.radius, 0, math.pi * 2)
+                ctx.fill()
+                
+                ctx.fillStyle = '#fff'
+                ctx.fillRect(0, -6, 28, 12)
+                
+                ctx.fillStyle = 'rgba(0,0,0,0.3)'
+                ctx.beginPath()
+                ctx.arc(0, 0, self.radius * 0.7, 0, math.pi * 2)
+                ctx.fill()
+                
+                ctx.restore()
+
+        class Zombie:
+            def __init__(self):
+                if random.random() < 0.5:
+                    self.x = -30 if random.random() < 0.5 else width + 30
+                    self.y = random.random() * height
+                else:
+                    self.x = random.random() * width
+                    self.y = -30 if random.random() < 0.5 else height + 30
+                
+                self.radius = 16
+                self.color = '#4ade80'
+                self.speed = ZOMBIE_BASE_SPEED + random.random() * 50
+                self.angle = 0
+
+            def update(self, dt):
+                self.angle = math.atan2(player.y - self.y, player.x - self.x)
+                self.x += math.cos(self.angle) * self.speed * dt
+                self.y += math.sin(self.angle) * self.speed * dt
+
+            def draw(self):
+                ctx.save()
+                ctx.translate(self.x, self.y)
+                ctx.rotate(self.angle)
+                
+                ctx.fillStyle = self.color
+                ctx.beginPath()
+                ctx.arc(0, 0, self.radius, 0, math.pi * 2)
+                ctx.fill()
+                
+                ctx.strokeStyle = self.color
+                ctx.lineWidth = 5
+                ctx.lineCap = 'round'
+                ctx.beginPath()
+                ctx.moveTo(8, -12)
+                ctx.lineTo(24, -8)
+                ctx.stroke()
+                
+                ctx.beginPath()
+                ctx.moveTo(8, 12)
+                ctx.lineTo(24, 8)
+                ctx.stroke()
+                
+                ctx.fillStyle = '#991b1b'
+                ctx.beginPath()
+                ctx.arc(6, -6, 3, 0, math.pi * 2)
+                ctx.arc(6, 6, 3, 0, math.pi * 2)
+                ctx.fill()
+                
+                ctx.restore()
+
+        class Bullet:
+            def __init__(self, x, y, angle):
+                self.x = x
+                self.y = y
+                self.vx = math.cos(angle) * BULLET_SPEED
+                self.vy = math.sin(angle) * BULLET_SPEED
+                self.radius = 4
+                self.marked_for_deletion = False
+
+            def update(self, dt):
+                self.x += self.vx * dt
+                self.y += self.vy * dt
+                if self.x < 0 or self.x > width or self.y < 0 or self.y > height:
+                    self.marked_for_deletion = True
+
+            def draw(self):
+                ctx.fillStyle = '#facc15'
+                ctx.beginPath()
+                ctx.arc(self.x, self.y, self.radius, 0, math.pi * 2)
+                ctx.fill()
+
+        class Particle:
+            def __init__(self, x, y, color):
+                self.x = x
+                self.y = y
+                self.color = color
+                angle = random.random() * math.pi * 2
+                speed = random.random() * 100 + 50
+                self.vx = math.cos(angle) * speed
+                self.vy = math.sin(angle) * speed
+                self.alpha = 1.0
+                self.decay = 2.0
+
+            def update(self, dt):
+                self.x += self.vx * dt
+                self.y += self.vy * dt
+                self.alpha -= self.decay * dt
+
+            def draw(self):
+                ctx.save()
+                ctx.globalAlpha = max(0, self.alpha)
+                ctx.fillStyle = self.color
+                ctx.beginPath()
+                ctx.arc(self.x, self.y, random.random() * 3 + 2, 0, math.pi * 2)
+                ctx.fill()
+                ctx.restore()
+
+        class FloatingText:
+            def __init__(self, x, y, text):
+                self.x = x
+                self.y = y
+                self.text = text
+                self.vy = -50
+                self.life = 1.0
+
+            def update(self, dt):
+                self.y += self.vy * dt
+                self.life -= dt
+
+            def draw(self):
+                if self.life <= 0: return
+                ctx.save()
+                ctx.globalAlpha = max(0, self.life)
+                ctx.fillStyle = '#facc15'
+                ctx.font = 'bold 20px Arial'
+                ctx.textAlign = 'center'
+                ctx.shadowColor = 'black'
+                ctx.shadowBlur = 4
+                ctx.fillText(self.text, self.x, self.y)
+                ctx.restore()
+
+        player = None
+
+        # --- Helper Functions ---
+        def spawn_zombie():
+            zombies.append(Zombie())
+
+        def create_explosion(x, y, color):
+            for _ in range(8):
+                particles.append(Particle(x, y, color))
+
+        def reset_game():
+            global player, bullets, zombies, particles, floating_texts, score, spawn_timer, game_running
+            player = Player()
+            bullets = []
+            zombies = []
+            particles = []
+            floating_texts = []
+            score = 0
+            spawn_timer = 0
+            game_running = True
+            document.getElementById('score').innerText = str(score)
+
+        # --- Main Loop ---
+        def loop(time_stamp):
+            global last_time, spawn_timer, score, game_running
+            
+            # Calculate DT
+            if last_time == 0:
+                last_time = time_stamp
+                window.requestAnimationFrame(proxy_loop)
+                return
+
+            dt = (time_stamp - last_time) / 1000.0
+            last_time = time_stamp
+            
+            # Cap DT
+            if dt > 0.1: dt = 0.1
+
+            if not game_running:
+                window.requestAnimationFrame(proxy_loop)
+                return
+
+            # Clear
+            ctx.fillStyle = 'rgba(26, 26, 26, 0.3)'
+            ctx.fillRect(0, 0, width, height)
+
+            # Spawn
+            spawn_timer += dt
+            interval = 1.0
+            if score > 500: interval = 0.8
+            if score > 1500: interval = 0.5
+            
+            if spawn_timer > interval:
+                spawn_zombie()
+                spawn_timer = 0
+
+            # Update & Draw Player
+            player.update(dt)
+            player.draw()
+
+            # Bullets
+            for b in bullets[:]:
+                b.update(dt)
+                b.draw()
+                if b.marked_for_deletion:
+                    bullets.remove(b)
+                    continue
+                
+                # Bullet Collisions
+                for z in zombies[:]:
+                    dist = math.hypot(b.x - z.x, b.y - z.y)
+                    if dist < z.radius + b.radius:
+                        create_explosion(z.x, z.y, '#22c55e')
+                        floating_texts.append(FloatingText(z.x, z.y, "+100"))
+                        if z in zombies: zombies.remove(z)
+                        if b in bullets: bullets.remove(b)
+                        score += 100
+                        document.getElementById('score').innerText = str(score)
+                        break
+
+            # Zombies
+            for z in zombies[:]:
+                z.update(dt)
+                z.draw()
+                
+                dist = math.hypot(player.x - z.x, player.y - z.y)
+                if dist < player.radius + z.radius:
+                    create_explosion(player.x, player.y, player.color)
+                    game_running = False
+                    document.getElementById('final-score').innerText = str(score)
+                    document.getElementById('game-over-screen').classList.remove('hidden')
+
+            # Particles & Text
+            for p in particles[:]:
+                p.update(dt)
+                p.draw()
+                if p.alpha <= 0: particles.remove(p)
+
+            for t in floating_texts[:]:
+                t.update(dt)
+                t.draw()
+                if t.life <= 0: floating_texts.remove(t)
+
+            window.requestAnimationFrame(proxy_loop)
+
+        # --- Event Handlers (Python) ---
+        def on_keydown(e):
+            k = e.key
+            if k == 'w' or k == 'ArrowUp': keys['w'] = True
+            if k == 'a' or k == 'ArrowLeft': keys['a'] = True
+            if k == 's' or k == 'ArrowDown': keys['s'] = True
+            if k == 'd' or k == 'ArrowRight': keys['d'] = True
+
+        def on_keyup(e):
+            k = e.key
+            if k == 'w' or k == 'ArrowUp': keys['w'] = False
+            if k == 'a' or k == 'ArrowLeft': keys['a'] = False
+            if k == 's' or k == 'ArrowDown': keys['s'] = False
+            if k == 'd' or k == 'ArrowRight': keys['d'] = False
+
+        def on_mousemove(e):
+            mouse['x'] = e.clientX
+            mouse['y'] = e.clientY
+
+        def on_mousedown(e):
+            mouse['down'] = True
+
+        def on_mouseup(e):
+            mouse['down'] = False
+        
+        def on_resize(e):
+            global width, height
+            width = window.innerWidth
+            height = window.innerHeight
+            canvas.width = width
+            canvas.height = height
+
+        # --- Initialization ---
+        def start_game(e):
+            document.getElementById('start-screen').classList.add('hidden')
+            reset_game()
+            
+        def restart_game(e):
+            document.getElementById('game-over-screen').classList.add('hidden')
+            document.getElementById('start-screen').classList.remove('hidden')
+
+        def select_char(index):
+            global selected_char_index
+            selected_char_index = index
+            update_ui()
+
+        def update_ui():
+            # Clear selectors
+            selector_div = document.getElementById('char-selector')
+            selector_div.innerHTML = ''
+            
+            for idx, char in enumerate(CHARACTERS):
+                div = document.createElement('div')
+                div.className = 'char-option'
+                if idx == selected_char_index:
+                    div.classList.add('selected')
+                
+                div.innerHTML = f'<div class="char-svg">{char["svg"]}</div><div class="char-name">{char["name"]}</div>'
+                
+                # We need a closure for the click handler
+                def make_click_handler(i):
+                    return lambda event: select_char(i)
+                
+                div.onclick = create_proxy(make_click_handler(idx))
+                selector_div.appendChild(div)
+
+            # Update HUD
+            char_data = CHARACTERS[selected_char_index]
+            document.getElementById('hud-avatar').innerHTML = char_data['svg']
+            document.getElementById('hud-avatar').style.backgroundColor = char_data['color']
+            document.getElementById('hud-name').innerText = char_data['name']
+
+        # --- Bindings ---
+        proxy_loop = create_proxy(loop)
+        
+        document.addEventListener('keydown', create_proxy(on_keydown))
+        document.addEventListener('keyup', create_proxy(on_keyup))
+        document.addEventListener('mousemove', create_proxy(on_mousemove))
+        document.addEventListener('mousedown', create_proxy(on_mousedown))
+        document.addEventListener('mouseup', create_proxy(on_mouseup))
+        window.addEventListener('resize', create_proxy(on_resize))
+
+        document.getElementById('start-btn').addEventListener('click', create_proxy(start_game))
+        document.getElementById('restart-btn').addEventListener('click', create_proxy(restart_game))
+
+        # --- Init ---
+        document.getElementById('loading').classList.add('hidden')
+        document.getElementById('start-screen').classList.remove('hidden')
+        document.getElementById('hud').classList.remove('hidden')
+        
+        update_ui()
+        window.requestAnimationFrame(proxy_loop)
+
+    </py-script>
+</body>
+</html>
